@@ -1,0 +1,353 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trivia - Danny Bone Franco</title>
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #0f172a, #1e3a8a);
+  color: white;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.container {
+  background: white;
+  color: #172033;
+  width: 100%;
+  max-width: 520px;
+  padding: 30px;
+  border-radius: 20px;
+  box-shadow: 0 12px 35px #0005;
+}
+
+h1 {
+  text-align: center;
+  color: #1d4ed8;
+  margin-bottom: 5px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #475569;
+  margin-bottom: 25px;
+}
+
+.score {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+  margin-bottom: 15px;
+  color: #172033;
+}
+
+.progress {
+  height: 10px;
+  background: #dbeafe;
+  border-radius: 20px;
+  margin-bottom: 25px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: #16a34a;
+  width: 0%;
+  transition: width .3s;
+}
+
+.question {
+  font-size: 21px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.answers {
+  display: grid;
+  gap: 12px;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 10px;
+  padding: 15px;
+  font-size: 16px;
+  font-weight: bold;
+  transition: .2s;
+}
+
+.answer {
+  background: #1e40af;
+  color: white;
+  text-align: left;
+}
+
+.answer:hover:not(:disabled) {
+  background: #1e3a8a;
+  transform: translateY(-2px);
+}
+
+.answer:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.correct {
+  background: #15803d !important;
+  color: white;
+}
+
+.wrong {
+  background: #b91c1c !important;
+  color: white;
+}
+
+#feedback {
+  margin-top: 18px;
+  font-weight: bold;
+  text-align: center;
+  min-height: 24px;
+}
+
+.next, .restart {
+  background: #15803d;
+  color: white;
+  width: 100%;
+  margin-top: 20px;
+}
+
+.next:hover, .restart:hover {
+  background: #166534;
+}
+
+#result {
+  text-align: center;
+}
+
+.hidden {
+  display: none;
+}
+
+#result h2 {
+  color: #1d4ed8;
+  font-size: 27px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>🎮 TRIVIA</h1>
+  <h2 style="text-align:center">Danny Bone Franco</h2>
+  <p class="subtitle">Reto de cultura general</p>
+
+  <div id="game">
+
+    <div class="score">
+      <span id="counter">Pregunta 1 de 5</span>
+      <span id="points">Puntos: 0</span>
+    </div>
+
+    <div class="progress">
+      <div class="progress-bar" id="progress"></div>
+    </div>
+
+    <div class="question" id="question"></div>
+
+    <div class="answers" id="answers"></div>
+
+    <div id="feedback"></div>
+
+    <button class="next hidden" id="next"
+      onclick="nextQuestion()">
+      Siguiente pregunta →
+    </button>
+
+  </div>
+
+  <div id="result" class="hidden">
+    <h2>🏆 ¡Juego terminado!</h2>
+    <h3 id="finalScore"></h3>
+    <p id="message"></p>
+
+    <button class="restart" onclick="restartGame()">
+      🔄 Reiniciar partida
+    </button>
+  </div>
+
+</div>
+
+<script>
+const questions = [
+  {
+    question: "¿Cuál es el planeta más grande?",
+    answers: ["Marte", "Júpiter", "Venus", "Mercurio"],
+    correct: 1
+  },
+  {
+    question: "¿Cuál es la capital de Ecuador?",
+    answers: ["Guayaquil", "Cuenca", "Quito", "Loja"],
+    correct: 2
+  },
+  {
+    question: "¿Cuántos continentes existen en el modelo de siete continentes?",
+    answers: ["Cinco", "Seis", "Siete", "Ocho"],
+    correct: 2
+  },
+  {
+    question: "¿Quién pintó la Mona Lisa?",
+    answers: [
+      "Pablo Picasso",
+      "Leonardo da Vinci",
+      "Vincent van Gogh",
+      "Salvador Dalí"
+    ],
+    correct: 1
+  },
+  {
+    question: "¿Cuál es el animal terrestre más rápido?",
+    answers: ["León", "Tigre", "Guepardo", "Caballo"],
+    correct: 2
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+function showQuestion() {
+  answered = false;
+
+  const q = questions[current];
+
+  document.getElementById("counter").textContent =
+    `Pregunta ${current + 1} de ${questions.length}`;
+
+  document.getElementById("points").textContent =
+    `Puntos: ${score}`;
+
+  document.getElementById("progress").style.width =
+    `${(current / questions.length) * 100}%`;
+
+  document.getElementById("question").textContent = q.question;
+
+  document.getElementById("feedback").textContent = "";
+
+  document.getElementById("next").classList.add("hidden");
+
+  const answers = document.getElementById("answers");
+  answers.innerHTML = "";
+
+  q.answers.forEach((answer, index) => {
+    const button = document.createElement("button");
+
+    button.textContent = answer;
+    button.className = "answer";
+
+    button.onclick = () => checkAnswer(index, button);
+
+    answers.appendChild(button);
+  });
+}
+
+function checkAnswer(index, button) {
+  if (answered) return;
+
+  answered = true;
+
+  const q = questions[current];
+  const buttons = document.querySelectorAll(".answer");
+
+  buttons.forEach((btn, i) => {
+    btn.disabled = true;
+
+    if (i === q.correct) {
+      btn.classList.add("correct");
+    }
+  });
+
+  const feedback = document.getElementById("feedback");
+
+  if (index === q.correct) {
+    score++;
+    feedback.textContent = "¡Correcto! 🎉";
+    feedback.style.color = "#15803d";
+  } else {
+    button.classList.add("wrong");
+    feedback.textContent = "Respuesta incorrecta. ¡Sigue intentando!";
+    feedback.style.color = "#b91c1c";
+  }
+
+  document.getElementById("points").textContent =
+    `Puntos: ${score}`;
+
+  document.getElementById("next").classList.remove("hidden");
+
+  document.getElementById("next").textContent =
+    current === questions.length - 1
+      ? "Ver resultado 🏆"
+      : "Siguiente pregunta →";
+}
+
+function nextQuestion() {
+  current++;
+
+  if (current < questions.length) {
+    showQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  document.getElementById("game").classList.add("hidden");
+  document.getElementById("result").classList.remove("hidden");
+
+  document.getElementById("progress").style.width = "100%";
+
+  document.getElementById("finalScore").textContent =
+    `Tu puntuación: ${score} / 5`;
+
+  let message = "";
+
+  if (score === 5) {
+    message = "¡Excelente Danny! ¡Eres un campeón! 🏆";
+  } else if (score >= 3) {
+    message = "¡Muy bien! Tienes buenos conocimientos. 👏";
+  } else {
+    message = "¡Buen intento! Sigue aprendiendo. 💪";
+  }
+
+  document.getElementById("message").textContent = message;
+}
+
+function restartGame() {
+  current = 0;
+  score = 0;
+  answered = false;
+
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("game").classList.remove("hidden");
+
+  showQuestion();
+}
+
+showQuestion();
+</script>
+
+</body>
+</html>
